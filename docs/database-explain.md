@@ -98,3 +98,13 @@ Relasi *many-to-many* antara `users` dan `warehouses` disimpan pada tabel pivot 
 
 
 * Untuk **`adjust`**, `quantity` menyimpan selisih perubahan (`+delta` atau `-delta`) sehingga jumlah seluruh histori movement per gudang tetap konsisten dengan saldo `stocks.quantity`.
+
+### 3. Account Seed
+| Email                     | Role       | Akses Gudang (Scope)           | Skenario Pengujian                                                        |
+| ------------------------- | ---------- | ------------------------------ | ------------------------------------------------------------------------- |
+| manager.all\@example.test | manager    | JKT-01, SBY-01, BDG-01, MDN-01 | Melihat agregat stok 4 gudang sekaligus & melakukan transfer antar gudang |
+| manager.jkt\@example.test | manager    | JKT-01                         | Hanya melihat JKT-01; harus ditolak (403) jika filter SBY-01              |
+| staff.jkt\@example.test   | staff      | JKT-01                         | Berbagi cache HIT dengan manager.jkt untuk read list; input in/out        |
+| staff.sby\@example.test   | staff      | SBY-01                         | Menguji isolasi cache (tidak pernah melihat stok JKT-01)                  |
+| purchasing\@example.test  | purchasing | JKT-01, SBY-01                 | Menguji daftar produk di bawah reorder_level pada 2 gudang                |
+| auditor\@example.test     | auditor    | Semua gudang aktif             | Membaca 30.000 riwayat movement; wajib 403 saat POST movement             |

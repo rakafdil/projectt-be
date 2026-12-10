@@ -1,11 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\LowStockController;
 use App\Http\Controllers\Api\ProductStockController;
 use App\Http\Controllers\Api\StockMovementController;
 use Illuminate\Support\Facades\Route;
 
+Route::post('/login', [AuthController::class, 'login']);
+
 Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
     // Story 5: semua role boleh lihat daftar produk, isi stok tetap dibatasi scope gudang.
     Route::get('/products', [ProductStockController::class, 'index'])
         ->middleware('role:staff,manager,purchasing,auditor');

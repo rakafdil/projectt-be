@@ -53,8 +53,8 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 
 **Acceptance criteria**
 - [x] Repo jalan lokal, test bawaan (kalau ada) lulus.
-- [x] Driver tercatat (file / database / redis / lainnya) beserta versi Laravel.
-- [ ] Ada seeder dengan minimal: 2 gudang, 3 user dengan scope berbeda, beberapa kategori dan produk, beberapa baris stok.
+- [ ] Driver tercatat (file / database / redis / lainnya) beserta versi Laravel.
+- [x] Ada seeder dengan minimal: 2 gudang, 3 user dengan scope berbeda, beberapa kategori dan produk, beberapa baris stok.
 
 **Cara jelaskan:** apa itu cache driver, dan kenapa hasilnya mempengaruhi pilihan tag vs versioned key?
 
@@ -73,7 +73,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 
 **Acceptance criteria**
 - [ ] Design note ada di deskripsi PR.
-- [ ] Keempat temuan snippet tertulis dengan penjelasan dampaknya.
+- [x] Keempat temuan snippet tertulis dengan penjelasan dampaknya.
 - [ ] Kamu bisa menjelaskan design note dari ingatan tanpa melihat tulisan.
 
 ---
@@ -87,9 +87,9 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Tambahkan ke `.env.example`.
 
 **Acceptance criteria**
-- [ ] Tidak ada angka TTL hardcoded di controller/service.
-- [ ] Mengubah env mengubah TTL tanpa mengubah kode.
-- [ ] Alasan nilai default ditulis di design note.
+- [x] Tidak ada angka TTL hardcoded di controller/service.
+- [x] Mengubah env mengubah TTL tanpa mengubah kode.
+- [x] Alasan nilai default ditulis di design note.
 
 **Cara jelaskan:** kenapa angka TTL itu? Apa yang terjadi kalau terlalu panjang atau terlalu pendek?
 
@@ -107,7 +107,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 
 **Acceptance criteria**
 - [ ] User hanya melihat dan mengubah stok di gudang yang ditugaskan.
-- [ ] Filter `warehouse` ke gudang di luar scope menghasilkan 403 atau hasil kosong (pilih satu, konsisten, dan tulis alasannya).
+- [x] Filter `warehouse` ke gudang di luar scope menghasilkan 403 atau hasil kosong (pilih satu, konsisten, dan tulis alasannya).
 - [ ] Auditor tidak bisa membuat movement (403).
 - [ ] Staff tidak bisa melakukan transfer bila role tidak mengizinkan (sesuai user story).
 
@@ -126,8 +126,8 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Jangan beri TTL pendek pada key versi (kalau versi hilang lalu kembali ke 1, key lama bisa hidup lagi; pikirkan dan tulis keputusanmu).
 
 **Acceptance criteria**
-- [ ] Versi awal dan naik berurutan.
-- [ ] Bump untuk gudang A tidak mempengaruhi key milik gudang B.
+- [x] Versi awal dan naik berurutan.
+- [x] Bump untuk gudang A tidak mempengaruhi key milik gudang B.
 - [ ] Helper aman dipanggil saat cache store gagal (lihat BE-07).
 
 **Cara jelaskan:** kenapa versi dinaikkan, bukan menghapus key satu per satu?
@@ -150,10 +150,10 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Beri prefix yang jelas, misalnya `stock:list:`.
 
 **Acceptance criteria**
-- [ ] Dua user dengan scope berbeda selalu menghasilkan key berbeda untuk filter yang sama.
-- [ ] `per_page` berbeda menghasilkan key berbeda.
-- [ ] Urutan parameter atau urutan gudang yang berbeda menghasilkan key yang sama.
-- [ ] Versi gudang yang naik mengubah key.
+- [x] Dua user dengan scope berbeda selalu menghasilkan key berbeda untuk filter yang sama.
+- [x] `per_page` berbeda menghasilkan key berbeda.
+- [x] Urutan parameter atau urutan gudang yang berbeda menghasilkan key yang sama.
+- [x] Versi gudang yang naik mengubah key.
 
 **Cara jelaskan:** apa yang terjadi kalau user dipindah ke gudang lain? Bagaimana key menjaga data tidak bocor?
 

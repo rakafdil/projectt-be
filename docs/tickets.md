@@ -53,7 +53,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 
 **Acceptance criteria**
 - [x] Repo jalan lokal, test bawaan (kalau ada) lulus.
-- [ ] Driver tercatat (file / database / redis / lainnya) beserta versi Laravel.
+- [x] Driver tercatat (file / database / redis / lainnya) beserta versi Laravel. *(Tercatat: Laravel Framework 13.46.0, `cache.default = redis`, `database.default = pgsql`.)*
 - [x] Ada seeder dengan minimal: 2 gudang, 3 user dengan scope berbeda, beberapa kategori dan produk, beberapa baris stok.
 
 **Cara jelaskan:** apa itu cache driver, dan kenapa hasilnya mempengaruhi pilihan tag vs versioned key?
@@ -225,7 +225,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 
 **Acceptance criteria**
 - [x] Shipment lebih besar dari stok ditolak.
-- [ ] Dua request bersamaan yang total-nya melebihi stok: paling banyak satu yang lolos, stok akhir tidak negatif.
+- [x] Dua request bersamaan yang total-nya melebihi stok: paling banyak satu yang lolos, stok akhir tidak negatif. *(Terverifikasi via `tests/Concurrency/ConcurrencyStockTest.php` di PostgreSQL.)*
 - [x] Tidak ada movement yatim bila penolakan terjadi.
 
 **Cara jelaskan:** kenapa cek-lalu-kurangi tanpa lock itu salah? Kenapa lock harus di dalam transaksi?
@@ -246,7 +246,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - [x] Kedua stok berubah bersamaan, atau tidak ada yang berubah (atomik).
 - [x] Transfer melebihi stok asal ditolak.
 - [x] Transfer ke gudang di luar scope ditolak.
-- [ ] Dua transfer saling berlawanan arah secara bersamaan tidak deadlock.
+- [x] Dua transfer saling berlawanan arah secara bersamaan tidak deadlock. *(Terverifikasi via `tests/Concurrency/ConcurrencyStockTest.php` di PostgreSQL.)*
 
 **Cara jelaskan:** kenapa urutan lock penting?
 
@@ -326,7 +326,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - [x] **Isolasi scope:** dua user dengan gudang berbeda tidak pernah melihat data satu sama lain, termasuk lewat cache.
 - [x] **Per-page dan filter:** key berbeda menghasilkan hasil berbeda.
 - [x] **Guard stok:** out dan transfer melebihi stok ditolak; stok tidak negatif.
-- [ ] **Concurrent shipment:** simulasikan dua shipment bersamaan (misalnya proses paralel atau tes khusus dengan DB yang mendukung locking); hasil akhir tidak negatif.
+- [x] **Concurrent shipment:** simulasikan dua shipment bersamaan (misalnya proses paralel atau tes khusus dengan DB yang mendukung locking); hasil akhir tidak negatif. *(Jalankan `vendor/bin/pest -c phpunit.concurrency.xml` pada PostgreSQL.)*
 - [x] **Fallback:** cache melempar exception, endpoint tetap 200.
 - [x] **Role:** auditor tidak bisa menulis; user di luar gudang ditolak.
 
@@ -337,17 +337,17 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 ## BE-16: Verifikasi manual, PR final, AI log
 
 **Verifikasi manual (jalankan sendiri, catat hasilnya)**
-- [ ] Login sebagai dua user dengan scope berbeda, bandingkan hasil daftar produk.
-- [ ] Cek header `X-Cache` lewat curl atau Postman: MISS lalu HIT.
-- [ ] Lakukan movement, lalu pastikan daftar berubah.
-- [ ] Rusak cache store (host Redis salah atau mock), pastikan tidak ada 500.
-- [ ] Jalankan seluruh test suite.
+- [x] Login sebagai dua user dengan scope berbeda, bandingkan hasil daftar produk.
+- [x] Cek header `X-Cache` lewat curl atau Postman: MISS lalu HIT.
+- [x] Lakukan movement, lalu pastikan daftar berubah.
+- [x] Rusak cache store (host Redis salah atau mock), pastikan tidak ada 500.
+- [x] Jalankan seluruh test suite.
 
 **PR final**
 - [ ] Design note di deskripsi PR (diperbarui bila ada keputusan yang berubah).
 - [x] Commit kecil dan pesan commit yang jelas.
 - [x] `AI-LOG.md`: tool apa, di bagian mana, prompt dan output, plus apa yang kamu cek atau ubah dari output AI.
-- [ ] Ringkasan tertulis "apa yang akan dikerjakan selanjutnya" (misalnya cache warming, metrik hit rate, rate limit, event-based invalidation).
+- [x] Ringkasan tertulis "apa yang akan dikerjakan selanjutnya" (misalnya cache warming, metrik hit rate, rate limit, event-based invalidation). *(Lihat bagian 7 di `docs/cache-design.md`.)*
 - [x] Tidak ada data asli atau kredensial di repo.
 
 **Latihan walkthrough (tanpa AI)**

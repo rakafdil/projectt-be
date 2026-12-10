@@ -2,11 +2,12 @@
 
 Dokumen ini mencatat seluruh riwayat penggunaan alat bantu AI selama pengerjaan tes **Multi-Warehouse Inventory & Caching Layer**, sesuai dengan aturan transparansi penggunaan AI pada spesifikasi tes.
 
-* **Periode Pengerjaan:** 8 – 10 Desember 2026
+* **Periode Pengerjaan:** 8 – 11 Desember 2026
 * **Alat Bantu AI yang Digunakan:**
   1. **Claude (Anthropic)** — Analisis spesifikasi tes, pemahaman konsep dasar, pembuatan rencana kerja/tiket (`BACKEND-TICKETS.md`), dan aturan agen (`AGENTS.md`).
   2. **Google Gemini (Gemini 3 Flash)** — Perancangan arsitektur *caching*, ERD & migrasi database, implementasi *service* (`StockCacheService`, `StockMovementService`), RBAC, serta *seeder*.
   3. **OpenCode (Coding Agent)** — Eksekusi implementasi di *codebase*, pemformatan kode (`pint`), pengujian otomatis, dan pengelolaan Git/Pull Request.
+  4. **Antigravity (Gemini 4 Hydrogen)** — Penambahan tes konkurensi paralel PostgreSQL (`BE-09`, `BE-10`, `BE-15`), eksekusi verifikasi manual HTTP (`BE-16`), serta pembaruan checklist tiket dan *design note*.
 * **Kebijakan Data & Keamanan:** Seluruh interaksi hanya menggunakan data *fixture* tiruan (*dummy data*). Tidak ada data asli perusahaan, kredensial produksi, maupun data pelanggan yang dimasukkan ke dalam *prompt*.
 
 ---
@@ -18,6 +19,7 @@ Dokumen ini mencatat seluruh riwayat penggunaan alat bantu AI selama pengerjaan 
 | 1 | **Claude** | 8 Des 2026 | Memahami dokumen tes PDF, menyusun *backlog* tiket (`BE-00` s/d `BE-16`), dan merancang instruksi `AGENTS.md`. | Mengoreksi kesalahan penanggalan/hari pada jadwal pengerjaan yang dibuat AI dan memisahkan `AGENTS.md` menjadi dua repositori (`projectt-be` & `projectt-fe`). |
 | 2 | **Google Gemini** | 8 – 10 Des 2026 | Desain *versioned cache key*, ERD & migrasi, implementasi *service* transaksi & RBAC, *bulk seeder*, serta penyusunan *Design Note*. | Menyesuaikan nilai TTL default (`120s`), menambahkan *guard* SQLite untuk `CHECK` constraint, memisahkan `Cache::get/put` agar header `X-Cache` akurat, dan menguji normalisasi key di `tinker`. |
 | 3 | **OpenCode** | 10 Des 2026 | Penerapan kode ke *codebase*, pembuatan commit kecil per fitur, serta pembukaan PR #3, #4, #5, #6, dan #7. | Memeriksa seluruh *diff* kode, menjalankan `vendor/bin/pint` dan `php artisan test --compact`, serta menyesuaikan RBAC riwayat movement ke `auditor,manager`. |
+| 4 | **Antigravity** | 11 Des 2026 | Tes konkurensi paralel PostgreSQL (`BE-09`, `BE-10`, `BE-15`), verifikasi manual HTTP (`BE-16`), serta pembaruan `docs/tickets.md` & `docs/cache-design.md`. | Menjalankan `pint`, `php artisan test --compact` (22 passed, 3 skipped), `pest -c phpunit.concurrency.xml` di PostgreSQL (2 passed), serta uji HTTP `curl`/PowerShell untuk scope 2 user, `X-Cache`, invalidasi, dan fallback Redis mati. |
 
 ---
 
@@ -118,7 +120,7 @@ Catatan sesi perancangan teknis, implementasi kode backend, skema database, dan 
 
 3. **Sesi 3 (9 Desember 2026) — Pendalaman Konsep Caching & Diagram Alur (`BE-01`)**
    * **Prompt:** *"jelasin lagi dong gimana ini teknis-teknis tentang caching, jujur ga paham ... kasih penjelasan yg relevan di youtube ... buatin alurnya jadi graph"*
-   * **Output AI:** Simulasi alur `MISS` $\rightarrow$ `HIT` $\rightarrow$ invalidasi versi, daftar referensi video teknis, dan dua diagram alur **Mermaid** (*Read Path* dan *Write Path*).
+   * **Output AI:** Simulasi alur `MISS` → `HIT` → invalidasi versi, daftar referensi video teknis, dan dua diagram alur **Mermaid** (*Read Path* dan *Write Path*).
    * **Verifikasi:** Mengadopsi diagram alur ke dalam *Design Note* deskripsi PR.
 
 4. **Sesi 4 (9 Desember 2026) — Scope vs Filter, Pinia vs React Query, & Normalisasi SHA-1**
@@ -145,6 +147,35 @@ Catatan sesi perancangan teknis, implementasi kode backend, skema database, dan 
    * **Prompt:** *"buatin script tes di powershell [melampirkan output php artisan route:list]"*
    * **Output AI:** Skrip `test-api.ps1` untuk menguji header `X-Cache: MISS/HIT`, isolasi *scope* (`403`), seluruh mutasi stok, RBAC `auditor` & `purchasing`, serta simulasi 4 *request* paralel untuk menguji *concurrent shipment guard*.
    * **Verifikasi:** Menjalankan skrip verifikasi terhadap server lokal untuk memastikan seluruh skenario pengujian lulus.
+
+---
+
+## 4. Antigravity (Coding Agent)
+
+Catatan eksekusi lanjutan untuk penyelesaian tes konkurensi paralel dan verifikasi manual akhir menggunakan data *fixture* seeder.
+
+### Entry 1 — Tes Konkurensi Paralel, Verifikasi Manual (`BE-16`), & Pembaruan Dokumen
+* **Tanggal:** 11 Desember 2026
+* **Tool:** Antigravity (Gemini 4 Hydrogen)
+* **Branch Terkait:** `test/be-15-be-16-concurrency-verification`
+* **Ringkasan Prompt yang Digunakan:**
+  * *"pada @docs/tickets.md ada beberapa yang belum untuk tes dan verifikasi, laksanakan. buat branch baru kalo ada perubahan file dengan nama berdasarkan apa yang akan dilakukan"*
+  * *"tambahin bagianmu dan benerin formatnya biar lebih rapi @project-ai-logs.md"*
+* **Output AI yang Digunakan:**
+  * Menambahkan `tests/Concurrency/ConcurrencyStockTest.php` (2 tes proses paralel via `Symfony\Component\Process\Process` untuk shipment melebihi stok dan transfer dua arah berlawanan tanpa *deadlock*) beserta `phpunit.concurrency.xml`, pembaruan `phpunit.xml`, dan `tests/Pest.php`.
+  * Memperbarui status checklist pada `docs/tickets.md` (BE-00, BE-09, BE-10, BE-15, dan verifikasi manual BE-16) serta menambahkan bagian *Lingkungan & Apa yang Akan Dikerjakan Selanjutnya* di `docs/cache-design.md`.
+  * Merapikan format `project-ai-logs.md` dan menambahkan catatan sesi ini.
+* **Verifikasi yang Dijalankan:**
+  * Menjalankan *formatter* `php vendor/bin/pint --dirty --format agent` (`passed`).
+  * Menjalankan test suite default (SQLite `:memory:`): `php artisan test --compact` (`22 passed`, `3 skipped`, `106 assertions`).
+  * Menjalankan tes konkurensi paralel terhadap PostgreSQL: `php vendor/bin/pest -c phpunit.concurrency.xml` (`2 passed`, `10 assertions`).
+  * Menjalankan verifikasi manual HTTP (`BE-16`) terhadap `php artisan serve` + PostgreSQL + Redis:
+    * Isolasi 2 user (`staff.jkt@example.test` hanya melihat `warehouse_id: 2`, `staff.sby@example.test` hanya melihat `warehouse_id: 3`).
+    * Header `X-Cache`: request pertama `MISS`, request kedua `HIT`.
+    * Invalidasi movement: setelah `POST /api/movements/in` (`201`), request berikutnya kembali `X-Cache: MISS` dengan stok bertambah (`21` → `22`), lalu dikembalikan dengan `out` `1`.
+    * Simulasi Redis mati (`REDIS_PORT=59999`): `GET /api/products?per_page=1` tetap mengembalikan `200 OK` dengan `X-Cache: MISS`.
+* **Perubahan / Tindak Lanjut Pemilik Repo:**
+  * Pemilik repo perlu meninjau *diff* pada branch `test/be-15-be-16-concurrency-verification`, melakukan latihan *walkthrough* tanpa AI, serta melengkapi deskripsi PR final saat membuka PR.
 
 
 

@@ -296,8 +296,8 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Keputusan caching: biasanya **tidak** di-cache (data audit harus akurat); tulis alasannya di design note.
 
 **Acceptance criteria**
-- [ ] Auditor bisa membaca riwayat, tapi semua endpoint tulis mengembalikan 403.
-- [ ] Movement dari gudang di luar scope tidak muncul.
+- [x] Auditor bisa membaca riwayat, tapi semua endpoint tulis mengembalikan 403.
+- [x] Movement dari gudang di luar scope tidak muncul.
 
 ---
 

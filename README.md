@@ -1,58 +1,114 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# projectt-be (Laravel)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Backend API untuk tes **Multi-Warehouse Inventory & Caching Layer** (Redhub). Fokus: daftar produk + stok per gudang yang di-cache, movement stok yang aman, dan pencegahan kebocoran data antar gudang.
 
-## About Laravel
+> Frontend terpisah di repo `projectt-fe` (Nuxt 3). Repo ini hanya menyediakan API.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Dokumen
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- [docs/tickets.md](docs/tickets.md) — checklist tiket/acceptance criteria (BE-00 s/d BE-16)
+- [docs/cache-design.md](docs/cache-design.md) — design note cache (key, TTL, invalidasi, fallback)
+- [docs/database-explain.md](docs/database-explain.md) — penjelasan skema database
+- [docs/api.md](docs/api.md) — pemetaan endpoint API (request/response/role)
+- [docs/rbac.md](docs/rbac.md) — ringkasan RBAC + warehouse scope
+- [project-ai-logs.md](project-ai-logs.md) — log AI gabungan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Ringkasan Implementasi
 
-## Learning Laravel
+Berdasarkan [docs/tickets.md](docs/tickets.md):
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Auth (Sanctum):** `POST /api/login`, `POST /api/logout`, `GET /api/me`.
+- **Daftar produk + stok (cached):** `GET /api/products` dengan filter `category_id`, `warehouse_id`, `search`, `page`, `per_page`; response membawa header `X-Cache: HIT|MISS`.
+- **Scope gudang (BE-03):** semua query/mutasi dibatasi `User.activeWarehouseIds()` / `user_warehouse`; akses gudang di luar scope ditolak (403).
+- **Cache:** key versioned per gudang (`stock:ver:{warehouse_id}`) + payload filter/page/per_page/scope yang dinormalisasi lalu di-hash; TTL dari `config/stock.php` (`STOCK_CACHE_TTL_SECONDS`).
+- **Fallback cache (BE-07):** error cache di-log dan request fallback ke DB (tidak 500).
+- **Movement stok:** `in`, `out`, `transfer`, `adjust` via transaksi DB + `lockForUpdate()`; stok tidak boleh negatif.
+- **Invalidasi:** bump versi cache gudang terdampak setelah `DB::afterCommit()` (transfer bump 2 gudang).
+- **Audit/read:** riwayat movement per produk (`GET /api/products/{product}/movements`, auditor/manager) dan daftar stok di bawah reorder level (`GET /api/stocks/low`, purchasing/manager).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## API (ringkas)
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Method | Endpoint | Role | Keterangan |
+|---|---|---|---|
+| POST | `/api/login` | public | Login, balikan token Sanctum |
+| POST | `/api/logout` | auth | Logout/hapus token aktif |
+| GET | `/api/me` | auth | User saat ini |
+| GET | `/api/products` | staff, manager, purchasing, auditor | Daftar produk + stok (cached, `X-Cache`) |
+| GET | `/api/products/{product}/movements` | auditor, manager | Riwayat movement per produk (scoped) |
+| GET | `/api/stocks/low` | purchasing, manager | Stok di bawah `reorder_level` |
+| POST | `/api/movements/in` | staff, manager | Barang masuk |
+| POST | `/api/movements/out` | staff, manager | Barang keluar (guard stok) |
+| POST | `/api/movements/transfer` | manager | Transfer antar gudang (atomik) |
+| POST | `/api/movements/adjust` | manager | Koreksi stok (delta, note wajib) |
 
-## Agentic Development
+## Alur Sistem (Mermaid)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Berikut alur sistemnya dalam bentuk diagram **Mermaid** yang terbagi menjadi dua jalur utama: **Read Path** (pengambilan daftar produk dengan *versioned cache* dan *fallback*) serta **Write Path** (pencatatan *movement* stok, *row locking*, dan invalidasi *cache*).
 
-```bash
-composer require laravel/boost --dev
+### 1. Alur Read Path: Daftar Produk + Cache + Fallback (`BE-02` s/d `BE-07`)
 
-php artisan boost:install
+```mermaid
+flowchart TD
+    A["Request GET /api/products"] --> B["Ambil allowedWarehouseIds milik User (BE-03)"]
+    B --> C{"Filter warehouse_id di luar scope?"}
+    C -- Ya --> D["Return 403 Forbidden"]
+    C -- Tidak --> E["Ambil versi tiap gudang di scope: stock:ver:{id} (BE-04)"]
+    E --> F["Normalisasi filter, page, per_page + versi gudang -> SHA1 Key (BE-05)"]
+    F --> G{"Cache::get(key)"}
+    G -- Ada (HIT) --> H["Return JSON dari Cache + Header X-Cache: HIT"]
+    G -- Kosong (MISS) --> I["Query Database (hanya gudang dalam scope)"]
+    I --> J["Simpan ke Cache dengan TTL dari config (BE-02)"]
+    J --> K["Return JSON dari DB + Header X-Cache: MISS"]
+    G -- Error / Redis Mati --> L["Log::error & Fallback ke DB (BE-07)"]
+    L --> M["Return JSON dari DB + Header X-Cache: MISS (200 OK)"]
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Alur Write Path: Movement Stok + Lock + Invalidasi (`BE-08` s/d `BE-12`)
 
-## Contributing
+```mermaid
+flowchart TD
+    W1["Request POST Movement (in / out / transfer / adjust)"] --> W2{"Cek Role & Scope Gudang"}
+    W2 -- Tidak Berhak / Auditor --> W3["Return 403 Forbidden"]
+    W2 -- Valid --> W4["Mulai DB::transaction"]
+    W4 --> W5["Lock baris stok: lockForUpdate() (urut warehouse_id jika transfer)"]
+    W5 --> W6{"Stok mencukupi?"}
+    W6 -- Tidak --> W7["Rollback & Return 422 Unprocessable Entity"]
+    W6 -- Ya --> W8["Update tabel stocks & Insert stock_movements"]
+    W8 --> W9["Commit Transaksi DB"]
+    W9 --> W10["DB::afterCommit -> bumpVersion gudang terdampak (BE-12)"]
+    W10 --> W11["Versi naik (v1 -> v2); GET berikutnya otomatis MISS & ambil stok baru"]
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Cara Membaca Hubungan Kedua Grafik Saat *Walkthrough*
 
-## Code of Conduct
+* **Isolasi Data Terjadi di Awal (`BE-03` & `BE-05`):** Sebelum menyentuh *cache* maupun *database*, sistem selalu mengunci daftar `warehouse_id` berdasarkan relasi `UserWarehouse` milik *user* yang sedang login. Daftar ID gudang beserta nomor versinya ikut di-hash ke dalam *cache key*, sehingga dua *user* dengan akses gudang berbeda tidak akan pernah menghasilkan *key* yang sama.
+* **Sinkronisasi Read & Write Lewat Versi (`BE-04` & `BE-12`):** Jalur *Write* tidak pernah menghapus *key* daftar produk secara manual. Setelah transaksi *database* sukses *commit*, jalur *Write* cukup menaikkan angka versi gudang (`v1` menjadi `v2`). Jalur *Read* yang selalu menyertakan versi gudang di dalam *key*-nya otomatis mengalami `MISS` pada *request* berikutnya dan menyegarkan isi *cache* dengan angka stok terbaru.
+* **Keamanan Berlapis (`BE-07` & `BE-09`):** Jika Redis mati pada jalur *Read*, blok `try/catch` mengalihkan pembacaan ke *database* agar tetap mengembalikan status `200`. Jika Redis mati pada jalur *Write*, `bumpVersion` gagal secara aman (*logged*) tanpa membatalkan transaksi stok di *database*, dan data *stale* sementara dibatasi oleh nilai **TTL** (`BE-02`).
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Setup Lokal
 
-## Security Vulnerabilities
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Atur koneksi DB dan cache di `.env` (contoh: `CACHE_STORE`, `STOCK_CACHE_TTL_SECONDS`), lalu jalankan:
 
-## License
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Testing
+
+```bash
+php artisan test --compact
+```
+
+> Catatan: konfigurasi PHPUnit default memakai SQLite in-memory. Untuk uji locking concurrency yang representatif, jalankan test concurrency pada DB Postgres/Neon test yang aman.
+
+## Catatan
+
+- Gunakan data *fixture/dummy* saja (tanpa data asli/kredensial).
+- Keputusan cache/detail teknis ada di [docs/cache-design.md](docs/cache-design.md). Pemetaan endpoint ada di [docs/api.md](docs/api.md), ringkasan akses ada di [docs/rbac.md](docs/rbac.md).

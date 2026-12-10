@@ -41,6 +41,30 @@ test('auditor can read product movement history scoped to accessible warehouses'
     expect($response->json('data.0.warehouse_id'))->toBe($warehouseA->id);
 });
 
+test('manager can read product movement history', function () {
+    $warehouse = makeWarehouse('JKT-01');
+    $category = makeCategory();
+    $product = makeProduct($category);
+    $manager = makeUserWithWarehouses(User::ROLE_MANAGER, [$warehouse]);
+
+    Sanctum::actingAs($manager);
+
+    $this->getJson("/api/products/{$product->id}/movements")
+        ->assertOk();
+});
+
+test('staff cannot read product movement history', function () {
+    $warehouse = makeWarehouse('JKT-01');
+    $category = makeCategory();
+    $product = makeProduct($category);
+    $staff = makeUserWithWarehouses(User::ROLE_STAFF, [$warehouse]);
+
+    Sanctum::actingAs($staff);
+
+    $this->getJson("/api/products/{$product->id}/movements")
+        ->assertForbidden();
+});
+
 test('auditor cannot create stock movement', function () {
     $warehouse = makeWarehouse('JKT-01');
     $category = makeCategory();

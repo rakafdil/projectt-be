@@ -67,3 +67,13 @@ return Cache::remember($key, 600, fn () => $this->query($request)->paginate(20))
 
 **Usulan Perbaikan:**
 Gunakan `StockCacheService` yang menyertakan `activeWarehouseIds()` beserta versi gudang ke dalam payload key yang dinormalisasi dan di-hash, mengambil nilai TTL dari `config('stock.cache_ttl')`, membungkus akses cache dengan fallback ke database, serta menambahkan header `X-Cache: HIT / MISS` pada response.
+
+---
+
+### 7. Lingkungan & Apa yang Akan Dikerjakan Selanjutnya
+* **Lingkungan terverifikasi:** Laravel Framework `13.46.0`, `cache.default = redis`, `database.default = pgsql`.
+* **Langkah berikutnya (post-MVP):**
+  1. **Metrik cache hit rate & observability:** Catat rasio `HIT` vs `MISS` dan frekuensi fallback error ke metrik/monitoring agar efektivitas TTL 120 detik bisa dievaluasi berbasis data.
+  2. **Cache warming:** Pre-warm halaman pertama daftar produk untuk kombinasi gudang yang paling sering diakses setelah transaksi *movement* besar.
+  3. **Rate limiting:** Terapkan `throttle` pada endpoint `GET /api/products` dan endpoint mutasi untuk mencegah penyalahgunaan kombinasi filter maupun *burst* request.
+  4. **Event-based invalidation (opsional):** Pindahkan pemanggilan `bumpVersions` ke domain event/listener (`StockMoved`) bila modul lain ikut memicu perubahan stok di luar `StockMovementService`.

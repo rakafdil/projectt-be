@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\StockMovement;
 use App\Services\StockMovementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +14,27 @@ class StockMovementController extends Controller
     public function __construct(
         private readonly StockMovementService $movementService
     ) {}
+
+    public function index(Request $request, Product $product): JsonResponse
+    {
+        $validated = $request->validate([
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:'.config('stock.max_per_page')],
+        ]);
+
+        $allowedWarehouseIds = $request->user()->activeWarehouseIds();
+        $perPage = (int) ($validated['per_page'] ?? 15);
+
+        $movements = StockMovement::query()
+            ->where('product_id', $product->id)
+            ->whereIn('warehouse_id', $allowedWarehouseIds)
+            ->with(['warehouse:id,name,code', 'creator:id,name,role'])
+            ->latest('created_at')
+            ->paginate($perPage)
+            ->toArray();
+
+        return response()->json($movements);
+    }
 
     public function storeIn(Request $request): JsonResponse
     {

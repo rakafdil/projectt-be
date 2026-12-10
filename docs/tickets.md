@@ -72,7 +72,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Review snippet: 4 temuan (tanpa warehouse scope di key, tanpa `per_page`, tanpa invalidasi, TTL hardcoded) masing-masing dengan usulan perbaikan.
 
 **Acceptance criteria**
-- [ ] Design note ada di deskripsi PR.
+- [x] Design note ada di deskripsi PR.
 - [x] Keempat temuan snippet tertulis dengan penjelasan dampaknya.
 - [ ] Kamu bisa menjelaskan design note dari ingatan tanpa melihat tulisan.
 
@@ -310,9 +310,9 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Putuskan apakah di-cache; kalau iya, pakai skema key dan versi yang sama.
 
 **Acceptance criteria**
-- [ ] Hanya produk di bawah reorder level yang muncul.
-- [ ] Hanya gudang dalam scope user yang dihitung.
-- [ ] Setelah movement, hasilnya mencerminkan stok terbaru.
+- [x] Hanya produk di bawah reorder level yang muncul.
+- [x] Hanya gudang dalam scope user yang dihitung.
+- [x] Setelah movement, hasilnya mencerminkan stok terbaru.
 
 ---
 
@@ -346,7 +346,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 **PR final**
 - [ ] Design note di deskripsi PR (diperbarui bila ada keputusan yang berubah).
 - [x] Commit kecil dan pesan commit yang jelas.
-- [ ] `AI-LOG.md`: tool apa, di bagian mana, prompt dan output, plus apa yang kamu cek atau ubah dari output AI.
+- [x] `AI-LOG.md`: tool apa, di bagian mana, prompt dan output, plus apa yang kamu cek atau ubah dari output AI.
 - [ ] Ringkasan tertulis "apa yang akan dikerjakan selanjutnya" (misalnya cache warming, metrik hit rate, rate limit, event-based invalidation).
 - [x] Tidak ada data asli atau kredensial di repo.
 

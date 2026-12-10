@@ -1,4 +1,4 @@
-# Tiket Backend: projectt-be (Laravel)
+﻿# Tiket Backend: projectt-be (Laravel)
 
 Tes: Multi-Warehouse Inventory, caching layer pada daftar produk + stok.
 Deadline: **Jumat**. Pass mark: 70/100.
@@ -106,10 +106,10 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Gudang `is_active = false`: putuskan perilakunya dan catat di design note.
 
 **Acceptance criteria**
-- [ ] User hanya melihat dan mengubah stok di gudang yang ditugaskan.
+- [x] User hanya melihat dan mengubah stok di gudang yang ditugaskan.
 - [x] Filter `warehouse` ke gudang di luar scope menghasilkan 403 atau hasil kosong (pilih satu, konsisten, dan tulis alasannya).
-- [ ] Auditor tidak bisa membuat movement (403).
-- [ ] Staff tidak bisa melakukan transfer bila role tidak mengizinkan (sesuai user story).
+- [x] Auditor tidak bisa membuat movement (403).
+- [x] Staff tidak bisa melakukan transfer bila role tidak mengizinkan (sesuai user story).
 
 **Cara jelaskan:** di mana tepatnya scope diterapkan, dan bagaimana kamu memastikan tidak ada jalur yang terlewat?
 
@@ -128,7 +128,7 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 **Acceptance criteria**
 - [x] Versi awal dan naik berurutan.
 - [x] Bump untuk gudang A tidak mempengaruhi key milik gudang B.
-- [ ] Helper aman dipanggil saat cache store gagal (lihat BE-07).
+- [x] Helper aman dipanggil saat cache store gagal (lihat BE-07).
 
 **Cara jelaskan:** kenapa versi dinaikkan, bukan menghapus key satu per satu?
 
@@ -170,10 +170,10 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Tambah header `X-Cache: HIT` atau `MISS` pada response.
 
 **Acceptance criteria**
-- [ ] Request pertama `MISS`, request identik berikutnya `HIT`.
-- [ ] Hanya gudang dalam scope user yang muncul di data stok.
-- [ ] Response sama persis antara HIT dan MISS.
-- [ ] Header ada di semua response sukses endpoint ini.
+- [x] Request pertama `MISS`, request identik berikutnya `HIT`.
+- [x] Hanya gudang dalam scope user yang muncul di data stok.
+- [x] Response sama persis antara HIT dan MISS.
+- [x] Header ada di semua response sukses endpoint ini.
 
 **Cara jelaskan:** apa yang di-cache dan apa yang tidak? Kenapa?
 
@@ -190,9 +190,9 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Pastikan `getVersion`/`bumpVersion` dan proses movement juga tidak gagal total kalau cache mati.
 
 **Acceptance criteria**
-- [ ] Dengan cache store dirusak (mock exception atau host salah), endpoint tetap 200 dengan data dari DB.
-- [ ] Movement tetap berhasil saat cache mati.
-- [ ] Error tercatat di log.
+- [x] Dengan cache store dirusak (mock exception atau host salah), endpoint tetap 200 dengan data dari DB.
+- [x] Movement tetap berhasil saat cache mati.
+- [x] Error tercatat di log.
 
 **Cara jelaskan:** apa yang terjadi kalau Redis mati di tengah request? Apa risikonya kalau bump versi gagal?
 
@@ -208,9 +208,9 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Validasi: kuantitas positif, produk dan gudang valid, user punya akses ke gudang.
 
 **Acceptance criteria**
-- [ ] Stok bertambah sesuai kuantitas.
-- [ ] Movement tercatat dengan `created_by` yang benar.
-- [ ] Gudang di luar scope ditolak.
+- [x] Stok bertambah sesuai kuantitas.
+- [x] Movement tercatat dengan `created_by` yang benar.
+- [x] Gudang di luar scope ditolak.
 
 ---
 
@@ -224,9 +224,9 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Pertimbangkan constraint di DB sebagai lapis pengaman tambahan (misalnya check `quantity >= 0` bila DB mendukung).
 
 **Acceptance criteria**
-- [ ] Shipment lebih besar dari stok ditolak.
+- [x] Shipment lebih besar dari stok ditolak.
 - [ ] Dua request bersamaan yang total-nya melebihi stok: paling banyak satu yang lolos, stok akhir tidak negatif.
-- [ ] Tidak ada movement yatim bila penolakan terjadi.
+- [x] Tidak ada movement yatim bila penolakan terjadi.
 
 **Cara jelaskan:** kenapa cek-lalu-kurangi tanpa lock itu salah? Kenapa lock harus di dalam transaksi?
 
@@ -243,9 +243,9 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Putuskan cara mencatat movement transfer (satu baris atau sepasang baris) dan tulis di design note.
 
 **Acceptance criteria**
-- [ ] Kedua stok berubah bersamaan, atau tidak ada yang berubah (atomik).
-- [ ] Transfer melebihi stok asal ditolak.
-- [ ] Transfer ke gudang di luar scope ditolak.
+- [x] Kedua stok berubah bersamaan, atau tidak ada yang berubah (atomik).
+- [x] Transfer melebihi stok asal ditolak.
+- [x] Transfer ke gudang di luar scope ditolak.
 - [ ] Dua transfer saling berlawanan arah secara bersamaan tidak deadlock.
 
 **Cara jelaskan:** kenapa urutan lock penting?
@@ -263,8 +263,8 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Catatan (`note`) wajib diisi untuk adjust.
 
 **Acceptance criteria**
-- [ ] Stok sesuai semantik yang dipilih, tidak pernah negatif.
-- [ ] Movement tercatat append-only (tidak ada update/delete movement).
+- [x] Stok sesuai semantik yang dipilih, tidak pernah negatif.
+- [x] Movement tercatat append-only (tidak ada update/delete movement).
 
 ---
 
@@ -278,9 +278,9 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 - Jika transaksi gagal atau di-rollback, jangan bump.
 
 **Acceptance criteria**
-- [ ] Setelah movement, request berikutnya ke daftar produk adalah `MISS` dan menunjukkan angka baru.
-- [ ] Transfer membuat cache kedua gudang tidak valid.
-- [ ] Rollback tidak mengubah versi.
+- [x] Setelah movement, request berikutnya ke daftar produk adalah `MISS` dan menunjukkan angka baru.
+- [x] Transfer membuat cache kedua gudang tidak valid.
+- [x] Rollback tidak mengubah versi.
 
 **Cara jelaskan:** kenapa invalidasi setelah commit, bukan sebelum?
 
@@ -321,14 +321,14 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 **Tujuan:** bukti bahwa semuanya bekerja (bobot 10 poin).
 
 **Tes minimal**
-- [ ] **Hit dan miss:** request pertama MISS, kedua HIT, header benar.
-- [ ] **Invalidasi:** setelah in/out/transfer/adjust, request berikutnya MISS dengan angka baru.
-- [ ] **Isolasi scope:** dua user dengan gudang berbeda tidak pernah melihat data satu sama lain, termasuk lewat cache.
-- [ ] **Per-page dan filter:** key berbeda menghasilkan hasil berbeda.
-- [ ] **Guard stok:** out dan transfer melebihi stok ditolak; stok tidak negatif.
+- [x] **Hit dan miss:** request pertama MISS, kedua HIT, header benar.
+- [x] **Invalidasi:** setelah in/out/transfer/adjust, request berikutnya MISS dengan angka baru.
+- [x] **Isolasi scope:** dua user dengan gudang berbeda tidak pernah melihat data satu sama lain, termasuk lewat cache.
+- [x] **Per-page dan filter:** key berbeda menghasilkan hasil berbeda.
+- [x] **Guard stok:** out dan transfer melebihi stok ditolak; stok tidak negatif.
 - [ ] **Concurrent shipment:** simulasikan dua shipment bersamaan (misalnya proses paralel atau tes khusus dengan DB yang mendukung locking); hasil akhir tidak negatif.
-- [ ] **Fallback:** cache melempar exception, endpoint tetap 200.
-- [ ] **Role:** auditor tidak bisa menulis; user di luar gudang ditolak.
+- [x] **Fallback:** cache melempar exception, endpoint tetap 200.
+- [x] **Role:** auditor tidak bisa menulis; user di luar gudang ditolak.
 
 **Catatan:** tes concurrent paling akurat dijalankan di DB yang sama dengan produksi (misalnya MySQL/PostgreSQL). SQLite in-memory kadang tidak merepresentasikan locking. Tulis keterbatasan ini di PR bila relevan.
 
@@ -345,10 +345,10 @@ Urutan di atas disusun supaya pondasi (config, scope, versi, key) selesai sebelu
 
 **PR final**
 - [ ] Design note di deskripsi PR (diperbarui bila ada keputusan yang berubah).
-- [ ] Commit kecil dan pesan commit yang jelas.
+- [x] Commit kecil dan pesan commit yang jelas.
 - [ ] `AI-LOG.md`: tool apa, di bagian mana, prompt dan output, plus apa yang kamu cek atau ubah dari output AI.
 - [ ] Ringkasan tertulis "apa yang akan dikerjakan selanjutnya" (misalnya cache warming, metrik hit rate, rate limit, event-based invalidation).
-- [ ] Tidak ada data asli atau kredensial di repo.
+- [x] Tidak ada data asli atau kredensial di repo.
 
 **Latihan walkthrough (tanpa AI)**
 - [ ] Jelaskan alur key cache dari request sampai response.

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\LowStockController;
 use App\Http\Controllers\Api\ProductStockController;
 use App\Http\Controllers\Api\StockMovementController;
 use Illuminate\Support\Facades\Route;
@@ -8,6 +9,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // Story 5: semua role boleh lihat daftar produk, isi stok tetap dibatasi scope gudang.
     Route::get('/products', [ProductStockController::class, 'index'])
         ->middleware('role:staff,manager,purchasing,auditor');
+
+    // Story 4 (BE-14): daftar produk di bawah reorder level untuk purchasing & manager.
+    Route::get('/stocks/low', [LowStockController::class, 'index'])
+        ->middleware('role:purchasing,manager');
 
     // Story 6 (BE-13): riwayat movement per produk untuk auditor & manager (read-only).
     Route::get('/products/{product}/movements', [StockMovementController::class, 'index'])

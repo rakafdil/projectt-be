@@ -1,5 +1,10 @@
 <?php
 
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Stock;
+use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,7 +20,7 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -44,7 +49,45 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function makeWarehouse(string $code, bool $active = true): Warehouse
 {
-    // ..
+    return Warehouse::query()->create([
+        'name' => "Warehouse {$code}",
+        'code' => $code,
+        'is_active' => $active,
+    ]);
+}
+
+function makeCategory(string $name = 'Electronics'): Category
+{
+    return Category::query()->create(['name' => $name]);
+}
+
+function makeProduct(Category $category, string $sku = 'SKU-001', string $name = 'Produk A'): Product
+{
+    return Product::query()->create([
+        'sku' => $sku,
+        'name' => $name,
+        'category_id' => $category->id,
+        'unit' => 'pcs',
+        'reorder_level' => 10,
+        'is_active' => true,
+    ]);
+}
+
+function makeUserWithWarehouses(string $role, array $warehouses): User
+{
+    $user = User::factory()->create(['role' => $role]);
+    $user->warehouses()->attach(collect($warehouses)->pluck('id')->all());
+
+    return $user;
+}
+
+function seedStock(Product $product, Warehouse $warehouse, int $qty): Stock
+{
+    return Stock::query()->create([
+        'product_id' => $product->id,
+        'warehouse_id' => $warehouse->id,
+        'quantity' => $qty,
+    ]);
 }

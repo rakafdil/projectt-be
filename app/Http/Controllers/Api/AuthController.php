@@ -27,6 +27,7 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('api-token')->plainTextToken;
+        $user->load(['warehouses' => fn ($q) => $q->where('is_active', true)->orderBy('name')]);
 
         return response()->json([
             'token' => $token,
@@ -45,8 +46,11 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        $user = $request->user();
+        $user->load(['warehouses' => fn ($q) => $q->where('is_active', true)->orderBy('name')]);
+
         return response()->json([
-            'data' => $request->user(),
+            'data' => $user,
         ]);
     }
 }
